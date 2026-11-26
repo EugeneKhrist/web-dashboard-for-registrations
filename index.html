@@ -1,0 +1,539 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Дашборд регистраций</title>
+<style>
+  :root {
+    --bg: #f4f6fa;
+    --card: #ffffff;
+    --text: #1c2333;
+    --muted: #6b7488;
+    --line: #e4e8f0;
+    --accent: #3b6cf6;
+    --accent-soft: #e8eefe;
+    --good: #1f9d6b;
+    --warn: #d9822b;
+    --radius: 14px;
+  }
+  * { box-sizing: border-box; }
+  html { -webkit-text-size-adjust: 100%; }
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--text);
+    font-family: system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
+    line-height: 1.4;
+  }
+  .wrap { max-width: 1100px; margin: 0 auto; padding: 20px 16px 48px; }
+
+  header {
+    display: flex; flex-wrap: wrap; align-items: center;
+    justify-content: space-between; gap: 12px; margin-bottom: 20px;
+  }
+  h1 { font-size: 22px; margin: 0; }
+  .file-info { color: var(--muted); font-size: 13px; margin-top: 2px; }
+  .btn {
+    display: inline-block; background: var(--accent); color: #fff;
+    padding: 10px 18px; border-radius: 10px; font-weight: 600; font-size: 14px;
+    cursor: pointer; border: 0; user-select: none;
+  }
+  .btn:hover { background: #2f5ae0; }
+  .btn:focus-within { outline: 3px solid var(--accent-soft); }
+  input[type=file] { position: absolute; width: 1px; height: 1px; opacity: 0; }
+
+  .msg {
+    background: var(--card); border: 1px dashed var(--line);
+    border-radius: var(--radius); padding: 32px 20px; text-align: center; color: var(--muted);
+  }
+  .msg.error { border-color: #f0b4b4; color: #b3261e; background: #fff5f5; }
+  .note { color: #8a4b0f; background: #fff7ec; border: 1px solid #f3d3aa; border-radius: 10px; font-size: 13px; padding: 10px 14px; margin: 0 0 14px; }
+  .note ul { margin: 6px 0 0; padding-left: 18px; }
+  .note li { margin: 3px 0; }
+  .warn-cell { color: var(--warn); font-weight: 600; }
+
+  .cards { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; margin-bottom: 14px; }
+  .kpi {
+    background: var(--card); border-radius: var(--radius); padding: 16px 18px;
+    border: 1px solid var(--line);
+  }
+  .kpi .label { color: var(--muted); font-size: 13px; }
+  .kpi .value { font-size: 34px; font-weight: 700; margin: 4px 0 2px; letter-spacing: -.5px; }
+  .kpi .sub { color: var(--muted); font-size: 13px; }
+  .kpi.good .value { color: var(--good); }
+  .kpi.warn .value { color: var(--warn); }
+  .kpi.accent .value { color: var(--accent); }
+
+  .charts { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-bottom: 14px; }
+  .panel {
+    background: var(--card); border-radius: var(--radius); padding: 18px;
+    border: 1px solid var(--line); min-width: 0;
+  }
+  .panel.wide { grid-column: 1 / -1; }
+  .panel h2 { font-size: 16px; margin: 0 0 2px; }
+  .panel .hint { color: var(--muted); font-size: 13px; margin: 0 0 14px; }
+
+  .hbar { display: grid; grid-template-columns: minmax(70px, 120px) 1fr 28px; gap: 10px; align-items: center; margin: 8px 0; font-size: 14px; }
+  .hbar .name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .hbar .track { background: var(--accent-soft); border-radius: 6px; height: 14px; overflow: hidden; }
+  .hbar .fill { background: var(--accent); height: 100%; border-radius: 6px; }
+  .hbar .num { text-align: right; font-weight: 600; font-variant-numeric: tabular-nums; }
+
+  .days { display: flex; align-items: flex-end; gap: 3px; height: 170px; padding-top: 18px; border-bottom: 1px solid var(--line); }
+  .day { flex: 1; min-width: 0; height: 100%; display: flex; flex-direction: column; justify-content: flex-end; align-items: center; position: relative; }
+  .day .bar { width: 100%; background: var(--accent); border-radius: 4px 4px 0 0; min-height: 0; }
+  .day.zero .bar { background: transparent; }
+  .day .val { font-size: 11px; color: var(--muted); margin-bottom: 2px; font-variant-numeric: tabular-nums; }
+  .day.peak .bar { background: var(--good); }
+  .axis { display: flex; gap: 3px; height: 22px; margin-top: 6px; }
+  .axis span { flex: 1; min-width: 0; position: relative; }
+  .axis i { position: absolute; left: 50%; transform: translateX(-50%); font-style: normal; font-size: 11px; color: var(--muted); white-space: nowrap; }
+
+  .tools { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 10px; margin-bottom: 12px; }
+  .tools h2 { margin: 0; }
+  .search {
+    flex: 1 1 220px; max-width: 340px; padding: 9px 12px; border: 1px solid var(--line);
+    border-radius: 10px; font-size: 14px; font-family: inherit; background: var(--bg);
+  }
+  .search:focus { outline: 2px solid var(--accent); background: #fff; }
+  .count { color: var(--muted); font-size: 13px; margin-bottom: 8px; }
+  .table-wrap { overflow-x: auto; }
+  table { width: 100%; border-collapse: collapse; font-size: 14px; }
+  th, td { text-align: left; padding: 10px 12px; border-bottom: 1px solid var(--line); white-space: nowrap; }
+  th { color: var(--muted); font-weight: 600; font-size: 12px; text-transform: uppercase; letter-spacing: .04em; background: #fafbfd; position: sticky; top: 0; }
+  tbody tr:hover { background: #fafbfd; }
+  .tag { display: inline-block; padding: 2px 9px; border-radius: 99px; font-size: 12px; font-weight: 600; }
+  .tag.yes { background: #e3f6ee; color: var(--good); }
+  .tag.no { background: #fdf0e1; color: var(--warn); }
+  .tag.unk { background: #eef0f4; color: var(--muted); }
+  .tag.vip { background: var(--accent-soft); color: var(--accent); }
+  .empty-cell { color: var(--muted); }
+  .no-results { text-align: center; color: var(--muted); padding: 24px 0; }
+
+  @media (max-width: 800px) {
+    .cards { grid-template-columns: 1fr 1fr; }
+    .charts { grid-template-columns: 1fr; }
+  }
+  @media (max-width: 480px) {
+    h1 { font-size: 19px; }
+    .btn { width: 100%; text-align: center; }
+    header > div:last-child { width: 100%; }
+    .kpi { padding: 14px; }
+    .kpi .value { font-size: 28px; }
+    .hbar { grid-template-columns: 80px 1fr 26px; }
+    .days { gap: 2px; }
+    .axis { gap: 2px; }
+    .day .val { font-size: 10px; }
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div>
+      <h1>Регистрации участников</h1>
+      <div class="file-info" id="fileInfo">Файл не загружен</div>
+    </div>
+    <div>
+      <label class="btn">Загрузить CSV
+        <input type="file" id="fileInput" accept=".csv,text/csv,text/plain">
+      </label>
+    </div>
+  </header>
+
+  <div id="status" class="msg">Нажмите «Загрузить CSV» и выберите файл с колонками:<br>
+    <b>name, city, registered, source, ticket, paid</b></div>
+
+  <div id="dash" hidden>
+    <div class="note" id="note" hidden></div>
+
+    <section class="cards" id="cards"></section>
+
+    <section class="charts">
+      <div class="panel">
+        <h2>Города</h2>
+        <p class="hint" id="cityHint"></p>
+        <div id="cityChart"></div>
+      </div>
+      <div class="panel">
+        <h2>Откуда узнали</h2>
+        <p class="hint" id="srcHint"></p>
+        <div id="srcChart"></div>
+      </div>
+      <div class="panel wide">
+        <h2>Регистрации по дням</h2>
+        <p class="hint" id="dayHint"></p>
+        <div id="dayChart"></div>
+      </div>
+    </section>
+
+    <section class="panel">
+      <div class="tools">
+        <h2>Участники</h2>
+        <input class="search" id="search" type="search" placeholder="Поиск по любому полю…" autocomplete="off">
+      </div>
+      <div class="count" id="count"></div>
+      <div class="table-wrap">
+        <table>
+          <thead><tr>
+            <th>#</th><th>Имя</th><th>Город</th><th>Дата</th><th>Источник</th><th>Билет</th><th>Оплата</th>
+          </tr></thead>
+          <tbody id="tbody"></tbody>
+        </table>
+      </div>
+      <div class="no-results" id="noResults" hidden>Ничего не найдено</div>
+    </section>
+  </div>
+</div>
+
+<script>
+(function () {
+  'use strict';
+
+  var REQUIRED = ['name', 'city', 'registered', 'source', 'ticket', 'paid'];
+  var UNKNOWN = 'Не указан';
+  var MAX_BARS = 10;
+  var MONTHS = ['янв','фев','мар','апр','мая','июн','июл','авг','сен','окт','ноя','дек'];
+  var rows = [];
+
+  var $ = function (id) { return document.getElementById(id); };
+
+  /* ---------- CSV ---------- */
+  function parseCSV(text) {
+    text = text.replace(/^﻿/, '');
+    var firstLine = text.split(/\r?\n/, 1)[0] || '';
+    var delim = ',';
+    [';', '\t'].forEach(function (d) {
+      if (firstLine.split(d).length > firstLine.split(delim).length) delim = d;
+    });
+    // line — номер физической строки файла (заголовок = 1), нужен для понятных предупреждений
+    var out = [], lines = [], row = [], field = '', inQ = false;
+    var line = 1, rowLine = 1, quoteLine = 0;
+    for (var i = 0; i < text.length; i++) {
+      var c = text[i];
+      if (inQ) {
+        if (c === '"') {
+          if (text[i + 1] === '"') { field += '"'; i++; } else inQ = false;
+        } else { if (c === '\n') line++; field += c; }
+      } else if (c === '"' && field === '') { inQ = true; quoteLine = line; }  // кавычка открывает поле только в его начале
+      else if (c === delim) { row.push(field); field = ''; }
+      else if (c === '\n' || c === '\r') {
+        if (c === '\r' && text[i + 1] === '\n') i++;
+        row.push(field); field = '';
+        out.push(row); lines.push(rowLine);
+        row = []; line++; rowLine = line;
+      } else field += c;
+    }
+    var unclosed = inQ ? quoteLine : 0;
+    if (field !== '' || row.length) { row.push(field); out.push(row); lines.push(rowLine); }
+    var rowsOut = [], linesOut = [];
+    out.forEach(function (r, k) {
+      if (r.some(function (v) { return v.trim() !== ''; })) { rowsOut.push(r); linesOut.push(lines[k]); }
+    });
+    return { rows: rowsOut, lines: linesOut, unclosed: unclosed };
+  }
+
+  function decode(buf) {
+    try { return new TextDecoder('utf-8', { fatal: true }).decode(buf); }
+    catch (e) { return new TextDecoder('windows-1251').decode(buf); }
+  }
+
+  /* ---------- Данные ---------- */
+  function parseDate(s) {
+    s = (s || '').trim();
+    var m = s.match(/^(\d{4})-(\d{1,2})-(\d{1,2})(?:[T\s]\d.*)?$/);
+    var y, mo, d;
+    if (m) { y = +m[1]; mo = +m[2]; d = +m[3]; }
+    else {
+      m = s.match(/^(\d{1,2})\.(\d{1,2})\.(\d{4})$/);
+      if (!m) return null;
+      d = +m[1]; mo = +m[2]; y = +m[3];
+    }
+    var t = Date.UTC(y, mo - 1, d);
+    var dt = new Date(t);
+    if (dt.getUTCFullYear() !== y || dt.getUTCMonth() !== mo - 1 || dt.getUTCDate() !== d) return null;
+    return t;
+  }
+
+  function parsePaid(s) {
+    s = (s || '').trim().toLowerCase();
+    if (['да', 'yes', 'true', '1', '+', 'y', 'оплачено'].indexOf(s) >= 0) return true;
+    if (['нет', 'no', 'false', '0', '-', 'n'].indexOf(s) >= 0) return false;
+    return null;
+  }
+
+  var YEAR_MS = 366 * 86400000;
+
+  function buildRows(parsed) {
+    var table = parsed.rows;
+    var header = table[0].map(function (h) { return h.trim().toLowerCase(); });
+    var idx = {}, missing = [];
+    REQUIRED.forEach(function (k) {
+      idx[k] = header.indexOf(k);
+      if (idx[k] < 0) missing.push(k);
+    });
+    if (missing.length) return { error: 'В файле нет колонок: ' + missing.join(', ') + '. Нужны: ' + REQUIRED.join(', ') + '.' };
+    var n = header.length, data = [], badLines = [];
+    table.slice(1).forEach(function (r, k) {
+      var line = parsed.lines[k + 1];
+      // меньше колонок, чем в заголовке, или непустые лишние значения — строка «поехала»
+      var extra = r.slice(n).some(function (v) { return v.trim() !== ''; });
+      if (r.length < n || extra) { badLines.push(line); return; }
+      var g = function (key) { return (r[idx[key]] || '').trim(); };
+      data.push({
+        line: line,
+        name: g('name'), city: g('city'), registered: g('registered'),
+        ts: parseDate(g('registered')), outlier: false, source: g('source'), ticket: g('ticket'),
+        paid: parsePaid(g('paid')), paidRaw: g('paid')
+      });
+    });
+    // Опечатка в годе: дата дальше года от медианы остальных — не рисуем её на графике
+    var stamps = data.map(function (r) { return r.ts; }).filter(function (t) { return t !== null; })
+      .sort(function (a, b) { return a - b; });
+    if (stamps.length >= 3) {
+      var med = stamps[Math.floor(stamps.length / 2)];
+      data.forEach(function (r) {
+        if (r.ts !== null && Math.abs(r.ts - med) > YEAR_MS) r.outlier = true;
+      });
+    }
+    return { data: data, badLines: badLines, unclosed: parsed.unclosed, totalRows: table.length - 1 };
+  }
+
+  function plotted(r) { return r.ts !== null && !r.outlier; }
+
+  /* ---------- Утилиты отображения ---------- */
+  function esc(s) {
+    return String(s).replace(/[&<>"']/g, function (c) {
+      return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
+    });
+  }
+  function fmtDate(ts) {
+    var d = new Date(ts);
+    return ('0' + d.getUTCDate()).slice(-2) + '.' + ('0' + (d.getUTCMonth() + 1)).slice(-2) + '.' + d.getUTCFullYear();
+  }
+  function fmtShort(ts) {
+    var d = new Date(ts);
+    return d.getUTCDate() + ' ' + MONTHS[d.getUTCMonth()];
+  }
+  function pct(n, total) {
+    if (!total) return '0%';
+    var p = Math.round(n / total * 1000) / 10;
+    return String(p).replace('.', ',') + '%';
+  }
+  function plural(n, a, b, c) {
+    var m10 = n % 10, m100 = n % 100;
+    if (m10 === 1 && m100 !== 11) return a;
+    if (m10 >= 2 && m10 <= 4 && (m100 < 12 || m100 > 14)) return b;
+    return c;
+  }
+  function countBy(list, key) {
+    var map = {};
+    list.forEach(function (r) {
+      var k = r[key] || UNKNOWN;
+      map[k] = (map[k] || 0) + 1;
+    });
+    return Object.keys(map).map(function (k) { return { name: k, n: map[k] }; })
+      .sort(function (a, b) { return b.n - a.n || a.name.localeCompare(b.name, 'ru'); });
+  }
+
+  /* ---------- Рендер ---------- */
+  function renderCards(data) {
+    var total = data.length;
+    var paid = data.filter(function (r) { return r.paid === true; }).length;
+    var unpaid = data.filter(function (r) { return r.paid === false; }).length;
+    var unknown = total - paid - unpaid;
+    var vip = data.filter(function (r) { return r.ticket.toLowerCase() === 'vip'; }).length;
+    var stamps = data.filter(plotted).map(function (r) { return r.ts; });
+    var period = stamps.length
+      ? 'с ' + fmtDate(Math.min.apply(null, stamps)) + ' по ' + fmtDate(Math.max.apply(null, stamps))
+      : 'даты не распознаны';
+
+    var cards = [
+      { cls: 'accent', label: 'Всего участников', value: total, sub: period },
+      { cls: 'good', label: 'Оплатили', value: paid, sub: pct(paid, total) + ' от всех' },
+      { cls: 'warn', label: 'Не оплатили', value: unpaid, sub: pct(unpaid, total) + ' от всех' + (unknown ? ' · без отметки: ' + unknown : '') },
+      { cls: '', label: 'VIP-билеты', value: vip, sub: pct(vip, total) + ' участников' }
+    ];
+    $('cards').innerHTML = cards.map(function (c) {
+      return '<div class="kpi ' + c.cls + '"><div class="label">' + c.label + '</div>' +
+        '<div class="value">' + c.value + '</div><div class="sub">' + esc(c.sub) + '</div></div>';
+    }).join('');
+  }
+
+  function renderBars(el, items) {
+    var shown = items;
+    if (items.length > MAX_BARS) {
+      var rest = items.slice(MAX_BARS - 1).reduce(function (s, x) { return s + x.n; }, 0);
+      shown = items.slice(0, MAX_BARS - 1).concat([{ name: 'Остальные', n: rest }]);
+    }
+    var max = Math.max.apply(null, shown.map(function (x) { return x.n; })) || 1;
+    el.innerHTML = shown.map(function (x) {
+      return '<div class="hbar"><div class="name" title="' + esc(x.name) + '">' + esc(x.name) + '</div>' +
+        '<div class="track"><div class="fill" style="width:' + (x.n / max * 100) + '%"></div></div>' +
+        '<div class="num">' + x.n + '</div></div>';
+    }).join('');
+  }
+
+  function renderDays(data) {
+    var el = $('dayChart');
+    var stamps = data.filter(plotted).map(function (r) { return r.ts; });
+    var noDate = data.length - stamps.length;
+    if (!stamps.length) {
+      el.innerHTML = '<div class="no-results">Нет корректных дат</div>';
+      $('dayHint').textContent = '';
+      return;
+    }
+    var DAY = 86400000;
+    var min = Math.min.apply(null, stamps), max = Math.max.apply(null, stamps);
+    var counts = {};
+    stamps.forEach(function (t) { counts[t] = (counts[t] || 0) + 1; });
+    var days = [];
+    for (var t = min; t <= max; t += DAY) days.push({ t: t, n: counts[t] || 0 });
+    var peak = Math.max.apply(null, days.map(function (d) { return d.n; }));
+    var peakDays = days.filter(function (d) { return d.n === peak; });
+
+    $('dayHint').textContent = 'Пик: ' + fmtShort(peakDays[0].t) + ' — ' + peak + ' ' +
+      plural(peak, 'регистрация', 'регистрации', 'регистраций') +
+      (peakDays.length > 1 ? ' (и ещё ' + (peakDays.length - 1) + ' ' + plural(peakDays.length - 1, 'день', 'дня', 'дней') + ' с тем же результатом)' : '') +
+      (noDate ? ' · не показано из-за даты: ' + noDate : '');
+
+    var step = Math.max(1, Math.ceil(days.length / 7));
+    var bars = days.map(function (d) {
+      var h = peak ? d.n / peak * 100 : 0;
+      var cls = 'day' + (d.n === 0 ? ' zero' : '') + (d.n === peak ? ' peak' : '');
+      return '<div class="' + cls + '" title="' + fmtDate(d.t) + ': ' + d.n + '">' +
+        (d.n ? '<div class="val">' + d.n + '</div>' : '') +
+        '<div class="bar" style="height:calc((100% - 18px) * ' + (h / 100) + ')"></div></div>';
+    }).join('');
+    var axis = days.map(function (d, i) {
+      return '<span>' + (i % step === 0 ? '<i>' + fmtShort(d.t) + '</i>' : '') + '</span>';
+    }).join('');
+    el.innerHTML = '<div class="days">' + bars + '</div><div class="axis">' + axis + '</div>';
+  }
+
+  function tag(cls, text) { return '<span class="tag ' + cls + '">' + esc(text) + '</span>'; }
+  function cell(v) { return v ? esc(v) : '<span class="empty-cell">—</span>'; }
+
+  function renderTable() {
+    var q = $('search').value.trim().toLowerCase();
+    var list = rows.map(function (r, i) { return { r: r, i: i + 1 }; });
+    if (q) {
+      list = list.filter(function (x) {
+        var r = x.r;
+        return [r.name, r.city, r.registered, r.ts !== null ? fmtDate(r.ts) : '', r.source, r.ticket, r.paidRaw]
+          .join(' ').toLowerCase().indexOf(q) >= 0;
+      });
+    }
+    $('count').textContent = q
+      ? 'Найдено: ' + list.length + ' из ' + rows.length
+      : 'Всего: ' + rows.length;
+    $('noResults').hidden = list.length > 0;
+    $('tbody').innerHTML = list.map(function (x) {
+      var r = x.r;
+      var paid = r.paid === true ? tag('yes', 'Оплачено') : r.paid === false ? tag('no', 'Не оплачено') : tag('unk', r.paidRaw || '—');
+      var ticket = r.ticket.toLowerCase() === 'vip' ? tag('vip', r.ticket) : cell(r.ticket);
+      var dateCell = plotted(r) ? fmtDate(r.ts)
+        : r.outlier ? '<span class="warn-cell" title="Подозрительная дата — не показана на графике">' + fmtDate(r.ts) + ' ⚠</span>'
+        : r.registered ? '<span class="warn-cell" title="Дата не распознана">' + esc(r.registered) + ' ⚠</span>'
+        : cell('');
+      return '<tr><td>' + x.i + '</td><td>' + cell(r.name) + '</td><td>' + cell(r.city) + '</td><td>' +
+        dateCell + '</td><td>' + cell(r.source) + '</td><td>' +
+        ticket + '</td><td>' + paid + '</td></tr>';
+    }).join('');
+  }
+
+  function showError(msg) {
+    var s = $('status');
+    s.className = 'msg error';
+    s.textContent = msg;
+    s.hidden = false;
+    $('dash').hidden = true;
+  }
+
+  function sample(items, max) {
+    var s = items.slice(0, max).join(', ');
+    return items.length > max ? s + ' и ещё ' + (items.length - max) : s;
+  }
+
+  function buildWarnings(res) {
+    var w = [];
+    if (res.unclosed) w.push('Незакрытая кавычка в строке файла ' + res.unclosed +
+      ': всё после неё прочитано как одно поле, поэтому строки дальше могли потеряться. Проверьте файл.');
+    if (res.badLines.length) w.push('Пропущено строк с неверным числом колонок: ' + res.badLines.length +
+      ' (строки файла: ' + sample(res.badLines, 8) + '). Обычно это лишняя запятая в тексте — заключите значение в кавычки. ' +
+      'Эти строки не вошли ни в карточки, ни в графики, ни в таблицу.');
+    var noParse = rows.filter(function (r) { return r.ts === null && r.registered; });
+    if (noParse.length) w.push('Не удалось распознать дату: ' + noParse.length + ' (строки файла: ' +
+      sample(noParse.map(function (r) { return r.line + ' «' + r.registered + '»'; }), 5) +
+      '). Участники учтены, но на графике по дням их нет.');
+    var noDate = rows.filter(function (r) { return r.ts === null && !r.registered; });
+    if (noDate.length) w.push('Не указана дата: ' + noDate.length + ' (строки файла: ' +
+      sample(noDate.map(function (r) { return r.line; }), 8) + '). Участники учтены, но на графике по дням их нет.');
+    var outl = rows.filter(function (r) { return r.outlier; });
+    if (outl.length) w.push('Подозрительная дата (больше года от остальных, возможна опечатка в годе): ' + outl.length +
+      ' (строки файла: ' + sample(outl.map(function (r) { return r.line + ' «' + r.registered + '»'; }), 5) +
+      '). Участники учтены в карточках и таблице, но не показаны на графике по дням.');
+    return w;
+  }
+
+  function showWarnings(list) {
+    var note = $('note');
+    note.hidden = !list.length;
+    note.innerHTML = list.length
+      ? '<b>Проверьте данные:</b><ul>' + list.map(function (t) { return '<li>' + esc(t) + '</li>'; }).join('') + '</ul>'
+      : '';
+  }
+
+  function loadText(text, fileName) {
+    var parsed = parseCSV(text);
+    if (parsed.rows.length < 2) { showError('В файле нет данных: нужна строка заголовков и хотя бы одна строка участника.'); return; }
+    var res = buildRows(parsed);
+    if (res.error) { showError(res.error); return; }
+    rows = res.data;
+    if (!rows.length) {
+      showError('Не удалось прочитать ни одной строки участника. ' +
+        (res.unclosed ? 'Причина: незакрытая кавычка в строке файла ' + res.unclosed + '.' : 'Везде неверное число колонок — проверьте разделители и кавычки.'));
+      return;
+    }
+
+    $('status').hidden = true;
+    $('dash').hidden = false;
+    var info = rows.length === res.totalRows
+      ? rows.length + ' ' + plural(rows.length, 'строка', 'строки', 'строк')
+      : 'учтено ' + rows.length + ' из ' + res.totalRows + ' строк';
+    $('fileInfo').textContent = (fileName ? fileName + ' · ' : '') + info;
+
+    showWarnings(buildWarnings(res));
+
+    var cities = countBy(rows, 'city'), sources = countBy(rows, 'source');
+    $('cityHint').textContent = cities.length + ' ' + plural(cities.length, 'город', 'города', 'городов') +
+      (cities.length ? ' · больше всего: ' + cities[0].name : '');
+    $('srcHint').textContent = sources.length + ' ' + plural(sources.length, 'источник', 'источника', 'источников') +
+      (sources.length ? ' · лидер: ' + sources[0].name : '');
+
+    renderCards(rows);
+    renderBars($('cityChart'), cities);
+    renderBars($('srcChart'), sources);
+    renderDays(rows);
+    $('search').value = '';
+    renderTable();
+  }
+
+  /* ---------- События ---------- */
+  $('fileInput').addEventListener('change', function (e) {
+    var f = e.target.files[0];
+    if (!f) return;
+    var reader = new FileReader();
+    reader.onload = function () { loadText(decode(reader.result), f.name); };
+    reader.onerror = function () { showError('Не удалось прочитать файл.'); };
+    reader.readAsArrayBuffer(f);
+    e.target.value = '';   // позволяет загрузить тот же файл повторно
+  });
+  $('search').addEventListener('input', renderTable);
+
+  window.__loadText = loadText; // для проверки из консоли
+})();
+</script>
+</body>
+</html>
